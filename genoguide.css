@@ -1,0 +1,252 @@
+/* ============================================================
+   GenoMatrix Pro — genoguide.css
+   Tour interactivo de onboarding — spotlight + tooltip animado
+   ============================================================ */
+
+/* ─── CANVAS SPOTLIGHT (overlay con recorte) ─── */
+#gg-spotlight-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: all;
+  z-index: 9000;
+  display: none;
+  cursor: default;
+}
+#gg-spotlight-canvas.gg-active { display: block; }
+
+/* ─── BOTÓN FLOTANTE FAB ─── */
+#genoguide-fab {
+  position: fixed;
+  bottom: 32px;
+  right: 32px;
+  z-index: 9500;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px 14px 18px;
+  background: linear-gradient(135deg, #6378ff 0%, #b56bff 100%);
+  border: none;
+  border-radius: 50px;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  box-shadow: 0 6px 28px rgba(99,120,255,0.4), 0 2px 8px rgba(0,0,0,0.3);
+  transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  user-select: none;
+}
+#genoguide-fab:hover {
+  transform: translateY(-4px) scale(1.04);
+  box-shadow: 0 12px 36px rgba(99,120,255,0.55), 0 4px 12px rgba(0,0,0,0.3);
+}
+#genoguide-fab:active { transform: scale(0.97); }
+.gg-fab-icon {
+  width: 28px; height: 28px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px; font-weight: 800;
+  flex-shrink: 0;
+}
+.gg-fab-label { white-space: nowrap; letter-spacing: 0.3px; }
+
+/* Pulse animation para llamar la atención */
+#genoguide-fab::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50px;
+  background: linear-gradient(135deg, #6378ff, #b56bff);
+  animation: gg-pulse 2.5s ease-out infinite;
+  z-index: -1;
+}
+@keyframes gg-pulse {
+  0%   { transform: scale(1); opacity: 0.7; }
+  70%  { transform: scale(1.35); opacity: 0; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
+
+/* ─── TOOLTIP PRINCIPAL ─── */
+.gg-tooltip {
+  position: fixed;
+  z-index: 9600;
+  width: 380px;
+  max-width: calc(100vw - 48px);
+  background: rgba(15, 17, 35, 0.97);
+  border: 1px solid rgba(99,120,255,0.4);
+  border-radius: 20px;
+  box-shadow:
+    0 24px 60px rgba(0,0,0,0.6),
+    0 0 0 1px rgba(99,120,255,0.1),
+    inset 0 1px 0 rgba(255,255,255,0.06);
+  backdrop-filter: blur(24px);
+  padding: 24px;
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  font-family: 'Inter', sans-serif;
+  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: translateY(12px) scale(0.96);
+  opacity: 0;
+}
+.gg-tooltip.gg-visible {
+  display: flex;
+  animation: gg-appear 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes gg-appear {
+  from { opacity: 0; transform: translateY(16px) scale(0.93); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ─── CABECERA DEL TOOLTIP ─── */
+.gg-tooltip-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.gg-step-badge {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  color: #6378ff;
+  background: rgba(99,120,255,0.12);
+  border: 1px solid rgba(99,120,255,0.25);
+  padding: 3px 10px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+.gg-close-btn {
+  width: 28px; height: 28px;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 50%;
+  color: rgba(255,255,255,0.5);
+  cursor: pointer;
+  font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.gg-close-btn:hover { background: rgba(255,79,107,0.2); color: #ff4f6b; border-color: rgba(255,79,107,0.4); }
+
+/* ─── ÍCONO GRANDE ─── */
+.gg-tooltip-icon {
+  font-size: 48px;
+  text-align: center;
+  line-height: 1;
+  filter: drop-shadow(0 0 16px rgba(99,120,255,0.4));
+  animation: gg-float 3s ease-in-out infinite;
+}
+@keyframes gg-float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-6px); }
+}
+
+/* ─── TÍTULO Y CUERPO ─── */
+.gg-tooltip-title {
+  font-size: 18px;
+  font-weight: 700;
+  color: #e8eaf6;
+  line-height: 1.3;
+  text-align: center;
+}
+.gg-tooltip-body {
+  font-size: 13.5px;
+  color: rgba(232,234,246,0.75);
+  line-height: 1.7;
+  text-align: center;
+}
+.gg-tooltip-body strong {
+  color: #a5b4fc;
+  font-weight: 600;
+}
+.gg-tooltip-body em {
+  color: #67e8f9;
+  font-style: normal;
+}
+
+/* ─── BARRA DE PROGRESO ─── */
+.gg-progress-bar {
+  height: 3px;
+  background: rgba(255,255,255,0.08);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.gg-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6378ff, #b56bff);
+  border-radius: 3px;
+  transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ─── BOTONES DE NAVEGACIÓN ─── */
+.gg-tooltip-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.gg-btn-back, .gg-btn-next, .gg-btn-fin {
+  padding: 9px 20px;
+  border: none;
+  border-radius: 10px;
+  font-family: 'Inter', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.gg-btn-back {
+  background: rgba(255,255,255,0.07);
+  border: 1px solid rgba(255,255,255,0.12);
+  color: rgba(232,234,246,0.7);
+}
+.gg-btn-back:hover { background: rgba(255,255,255,0.12); color: #e8eaf6; }
+.gg-btn-back:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.gg-btn-next {
+  background: linear-gradient(135deg, #6378ff, #7c8fff);
+  color: #fff;
+  flex: 1;
+  box-shadow: 0 4px 14px rgba(99,120,255,0.35);
+}
+.gg-btn-next:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99,120,255,0.5); }
+
+.gg-btn-fin {
+  background: linear-gradient(135deg, #00d4aa, #00b890);
+  color: #fff;
+  flex: 1;
+  box-shadow: 0 4px 14px rgba(0,212,170,0.35);
+}
+.gg-btn-fin:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,212,170,0.5); }
+
+/* ─── ELEMENTO RESALTADO ─── */
+.gg-highlighted {
+  position: relative !important;
+  z-index: 9100 !important;
+  border-radius: 12px;
+  box-shadow: 0 0 0 4px rgba(99,120,255,0.6), 0 0 32px rgba(99,120,255,0.3) !important;
+  transition: box-shadow 0.35s ease;
+}
+
+/* ─── PANTALLA DE BIENVENIDA (paso 0) ─── */
+.gg-tooltip-welcome .gg-tooltip-title { font-size: 22px; }
+.gg-tooltip-welcome .gg-tooltip-icon { font-size: 64px; }
+
+/* ─── PANTALLA FINAL ─── */
+.gg-confetti {
+  font-size: 28px;
+  text-align: center;
+  animation: gg-bounce 0.6s ease-in-out;
+}
+@keyframes gg-bounce {
+  0%,100% { transform: scale(1); }
+  50%      { transform: scale(1.3); }
+}
+
+@media (max-width: 600px) {
+  .gg-tooltip { width: calc(100vw - 24px); padding: 18px; }
+  #genoguide-fab .gg-fab-label { display: none; }
+  #genoguide-fab { padding: 14px; }
+}

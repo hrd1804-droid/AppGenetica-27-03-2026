@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>GenoMatrix Pro | Plataforma de Genética de Precisión</title>
+<meta name="description" content="Plataforma científica para análisis genético de Drosophila. Conteo fenotípico, pruebas Chi-cuadrado y visualización de pedigrí."/>
+<link rel="stylesheet" href="fonts/fonts.css"/>
+<link rel="stylesheet" href="style.css"/>
+<link rel="stylesheet" href="modules_extra.css"/>
+<link rel="stylesheet" href="genoguide.css"/>
+<link rel="stylesheet" href="splash.css"/>
+<!-- QR Code generator — local -->
+<script src="lib/qrcode.min.js"></script>
+<!-- HTML5 QR Code Scanner — local -->
+<script src="lib/html5-qrcode.min.js"></script>
+<!-- html2canvas para exportar Punnett como PNG — local -->
+<script src="lib/html2canvas.min.js"></script>
+</head>
+<body>
+
+<!-- ======================== SPLASH NOISE SCREEN ======================== -->
+<div id="splash-screen">
+  <canvas id="splash-canvas"></canvas>
+  <button id="splash-mute" title="Silenciar / Activar Sonido"><span id="splash-mute-icon">🔊</span></button>
+  <div id="splash-start-prompt" style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); z-index:100003; color:rgba(255,255,255,0.7); font-family:'JetBrains Mono', monospace; cursor:pointer; text-align:center; pointer-events:none; transition: opacity 0.5s;">
+    <div style="font-size:32px; margin-bottom:12px; color:#6378ff;">▶</div>
+    <div style="letter-spacing:0.1em; font-size:14px;">HAZ CLIC PARA INICIAR</div>
+  </div>
+  <div id="splash-text-cont">
+    <h1 class="splash-title">GENOMATRIX PRO</h1>
+    <div class="splash-subtitle">RESEARCH AND LABORATORY SYSTEM</div>
+    <button id="splash-btn-iniciar">[ INICIAR LABORATORIO ]</button>
+  </div>
+</div>
+
+<!-- Barra lateral de navegación -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header" style="position:relative;">
+    <div class="logo">
+      <div class="logo-icon">🧬</div>
+      <div class="logo-text">
+        <span class="logo-title">GenoMatrix</span>
+        <span class="logo-sub">Pro v2.0</span>
+      </div>
+    </div>
+    <!-- Botón Toggle -->
+    <button id="sidebar-toggle" class="sidebar-toggle-btn" onclick="document.getElementById('sidebar').classList.toggle('collapsed')">«</button>
+  </div>
+
+  <!-- ── GenoSearch Bar ─────────────────────────────────── -->
+  <div id="geno-search-wrap" style="padding:10px 12px 6px 12px; position:relative;">
+    <div style="display:flex; align-items:center; background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.1); border-radius:8px; padding:6px 10px; gap:8px; cursor:text; transition:border-color 0.2s;" onclick="GenoSearch.open()" id="geno-search-trigger">
+      <span style="font-size:13px; opacity:0.5;">🔍</span>
+      <span style="font-size:12px; color:rgba(255,255,255,0.35); flex:1; user-select:none;">Buscar mutación, vial o módulo…</span>
+      <span style="font-size:10px; color:rgba(255,255,255,0.2); background:rgba(255,255,255,0.06); padding:2px 5px; border-radius:4px; font-family:monospace; white-space:nowrap;">Ctrl K</span>
+    </div>
+  </div>
+
+  <!-- ── GenoSearch Overlay ──────────────────────────────── -->
+  <div id="geno-search-overlay" style="display:none; position:fixed; inset:0; z-index:99900; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px);" onclick="if(event.target===this)GenoSearch.close()">
+    <div id="geno-search-modal" style="position:absolute; top:12%; left:50%; transform:translateX(-50%); width:min(560px,92vw); background:rgba(20,22,40,0.98); border:1px solid rgba(99,120,255,0.4); border-radius:14px; box-shadow:0 30px 80px rgba(0,0,0,0.8); overflow:hidden;">
+      <div style="display:flex; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid rgba(255,255,255,0.07);">
+        <span style="font-size:18px;">🔍</span>
+        <input id="geno-search-input" type="text" placeholder="Buscar mutación, vial o concepto…" style="flex:1; background:transparent; border:none; outline:none; color:#fff; font-size:15px; font-family:Inter,sans-serif;" oninput="GenoSearch.query(this.value)" onkeydown="GenoSearch.keyNav(event)">
+        <button onclick="GenoSearch.close()" style="background:transparent; border:none; color:rgba(255,255,255,0.4); font-size:20px; cursor:pointer; line-height:1;">✕</button>
+      </div>
+      <div id="geno-search-results" style="padding:10px 8px; max-height:360px; overflow-y:auto; min-height:70px;"></div>
+      <div style="padding:8px 16px; border-top:1px solid rgba(255,255,255,0.06); font-size:11px; color:rgba(255,255,255,0.25); display:flex; justify-content:space-between;">
+        <span>↑↓ Navegar · Enter Abrir · Esc Cerrar</span>
+        <span onclick="GenoSearch.openGuide()" style="cursor:pointer; color:rgba(99,120,255,0.7);">¿No encuentras algo? Pregunta al GenoGuide →</span>
+      </div>
+    </div>
+  </div>
+
+  <ul class="nav-links" id="nav-links-list">
+
+    <!-- ──── I. FUNDAMENTOS ────────────────────────────── -->
+    <li class="nav-group-label">I · Fundamentos</li>
+    <li><button class="nav-btn active" onclick="showModule('dashboard')" id="btn-dashboard">
+      <span class="nav-icon" style="color:#6378ff">📊</span><span>Dashboard</span>
+    </button></li>
+    <li><button class="nav-btn" onclick="showModule('drosophila')" id="btn-drosophila">
+      <span class="nav-icon" style="color:#b56bff">🦟</span><span>Drosophila · Fly-Dex</span>
+    </button></li>
+    <li><button class="nav-btn" onclick="showModule('tratado')" id="btn-tratado">
+      <span class="nav-icon" style="color:#9B8CFF">📚</span><span>Tratado Teórico</span>
+    </button></li>
+
+    <!-- ──── II. LABORATORIO VIRTUAL ─────────────────────── -->
+    <li class="nav-group-label">II · Laboratorio Virtual</li>
+    <li><button class="nav-btn" onclick="showModule('simulator')" id="btn-simulator">
+      <span class="nav-icon" style="color:#00d4aa">🧫</span><span>VirtualFly Sim.</span>
+    </button></li>
+    <li><button class="nav-btn" onclick="showModule('vialtracker')" id="btn-vialtracker">
+      <span class="nav-icon" style="color:#00d4aa">🕒</span><span>Vial Tracker</span>
+    </button></li>
+    <li><button class="nav-btn" onclick="showModule('omnistock')" id="btn-omnistock">
+      <span class="nav-icon" style="color:#00d4aa">🍎</span><span>Omni-Stock</span>
+    </button></li>
+
+
+    <li class="nav-group-label">III · Análisis Genético</li>
+    <li><button class="nav-btn" onclick="showModule('counter')" id="btn-counter">
+      <span class="nav-icon" style="color:#6378ff">⚖️</span><span>Contador Fenotipos</span>
+    </button></li>
+    <li><button class="nav-btn" onclick="showModule('pedigree')" id="btn-pedigree">
+      <span class="nav-icon" style="color:#6378ff">👪</span><span>Pedigrí</span>
+    </button></li>
+    <li><button class="nav-btn" onclick="showModule('mapeo3')" id="btn-mapeo3">
+      <span class="nav-icon" style="color:#6378ff">🗺️</span><span>Mapeo 3 Puntos</span>
+    </button></li>
+    <li><button class="nav-btn" onclick="showModule('estadistica')" id="btn-estadistica">
+      <span class="nav-icon" style="color:#6378ff">📉</span><span>Estadística χ²</span>
+    </button></li>
+
+    <!-- ──── IV. GENÉTICA DE POBLACIONES ─────────────────── -->
+    <li class="nav-group-label">IV · Genética de Poblaciones</li>
+    <li><button class="nav-btn" onclick="showModule('wrightfisher')" id="btn-wrightfisher">
+      <span class="nav-icon" style="color:#00ffff">🌍</span><span>Poblaciones (W-F)</span>
+    </button></li>
+
+    <!-- ──── V. EVALUACIÓN Y CIERRE ─────────────────────── -->
+    <li class="nav-group-label">V · Evaluación y Cierre</li>
+    <li><button class="nav-btn" onclick="showModule('genochallenge')" id="btn-genochallenge">
+      <span class="nav-icon" style="color:#ff9a3c">🎯</span><span style="color:#ff9a3c; font-weight:600;">GenoChallenge</span>
+    </button></li>
+    <li><button class="nav-btn" onclick="showModule('voznotes')" id="btn-voznotes">
+      <span class="nav-icon" style="color:#ffcc00">🎤</span><span>Notas de Voz</span>
+    </button></li>
+    <li><button class="nav-btn" onclick="showModule('publisher')" id="btn-publisher">
+      <span class="nav-icon" style="color:#ffcc00">🎓</span><span>GenoPublisher</span>
+    </button></li>
+
+  </ul>
+
+  <div class="sidebar-footer" style="padding-bottom:15px;">
+    <button onclick="document.body.classList.toggle('night-mode')" style="width:100%; background:rgba(255,0,0,0.1); border:1px solid rgba(255,0,0,0.3); color:#ff4a4a; padding:10px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; text-align:left; display:flex; align-items:center; gap:8px; margin-bottom:15px; transition:all 0.3s;">
+      <span style="font-size:16px;">🚨</span> Luz de Seguridad (Night Lab)
+    </button>
+    <div style="display:flex; gap:8px; margin-bottom:15px;">
+      <button onclick="exportFullLaboratoryState()" style="flex:1; background:rgba(0,212,170,0.1); border:1px solid rgba(0,212,170,0.3); color:#00d4aa; padding:6px; border-radius:6px; cursor:pointer; font-size:10px; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:4px;" title="Exportar sesión LIMS (.geno)">
+        <span>💾</span> Respaldar
+      </button>
+      <button onclick="document.getElementById('import-lims-input').click()" style="flex:1; background:rgba(99,120,255,0.1); border:1px solid rgba(99,120,255,0.3); color:#6378ff; padding:6px; border-radius:6px; cursor:pointer; font-size:10px; font-weight:bold; display:flex; align-items:center; justify-content:center; gap:4px;" title="Importar sesión LIMS (.geno)">
+        <span>📂</span> Restaurar
+      </button>
+      <input type="file" id="import-lims-input" accept=".geno" style="display:none;" onchange="importFullLaboratoryState(event)" />
+    </div>
+    <div class="session-info">
+      <div class="session-dot"></div>
+      <span id="session-time">Sesión activa</span>
+    </div>
+  </div>
+</nav>
+
+
+<!-- Contenido principal -->
+<main class="main-content" id="main-content" style="position:relative;">
+
+  <!-- Botón Modo Proyector y Puntero Láser -->
+  <button id="btn-projector" onclick="toggleProjectorMode()" style="position:absolute; top:20px; right:25px; z-index:9000; background:rgba(255,154,60,0.1); border:1px solid var(--accent-orange); color:var(--accent-orange); padding:8px 15px; border-radius:8px; cursor:pointer; font-size:13px; font-weight:bold; display:flex; align-items:center; gap:8px; backdrop-filter:blur(4px); transition:all 0.3s;">
+    <span style="font-size:16px;">📽️</span> Modo Proyector
+  </button>
+  <div id="virtual-laser" style="display:none; position:fixed; width:12px; height:12px; background:rgba(255,0,0,0.8); border:2px solid #ff4a4a; box-shadow:0 0 15px 5px rgba(255,0,0,0.6); border-radius:50%; z-index:999999; pointer-events:none; transform:translate(-50%, -50%); transition:left 0.1s ease-out, top 0.1s ease-out;"></div>
+  <div id="projector-overlay" class="spotlight-overlay" onclick="clearSpotlight()"></div>
+
+
+  <!-- ======================== DASHBOARD ======================== -->
+  <section class="module" id="module-dashboard">
+    <div class="module-header">
+      <h1>Dashboard de Investigación</h1>
+      <p>Resumen en tiempo real de los experimentos activos</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card accent-blue">
+        <div class="stat-icon">🦟</div>
+        <div class="stat-info">
+          <div class="stat-value" id="dash-total-individuos">0</div>
+          <div class="stat-label">Individuos Contados</div>
+        </div>
+      </div>
+      <div class="stat-card accent-green">
+        <div class="stat-icon">🧪</div>
+        <div class="stat-value" id="dash-total-experimentos">0</div>
+        <div class="stat-label">Experimentos</div>
+      </div>
+      <div class="stat-card accent-purple">
+        <div class="stat-icon">📐</div>
+        <div class="stat-value" id="dash-chi-valor">—</div>
+        <div class="stat-label">Último χ²</div>
+      </div>
+      <div class="stat-card accent-orange">
+        <div class="stat-icon">🧬</div>
+        <div class="stat-value" id="dash-hipotesis">—</div>
+        <div class="stat-label">Hipótesis</div>
+      </div>
+    </div>
+    <div class="dashboard-grid">
+      <div class="card">
+        <h3>Distribución Fenotípica</h3>
+        <canvas id="chartDistribucion" height="220"></canvas>
+      </div>
+      <div class="card">
+        <h3>Frecuencias Alélicas (Hardy-Weinberg)</h3>
+        <canvas id="chartHW" height="220"></canvas>
+      </div>
+      <div class="card log-card">
+        <h3>Registro de Actividad</h3>
+        <div id="activity-log" class="activity-log"></div>
+      </div>
+    </div>
+    <!-- Botones de acción principales del Dashboard -->
+    <div class="dash-actions">
+      <button class="dash-action-btn action-sim" onclick="showModule('simulator')">
+        <span class="da-icon">🧬</span>
+        <div>
+          <div class="da-title">Simular Cruce</div>
+          <div class="da-sub">VirtualFly — Predicción estocástica F1/F2</div>
+        </div>
+      </button>
+      <button class="dash-action-btn action-pub" onclick="showModule('publisher')">
+        <span class="da-icon">📰</span>
+        <div>
+          <div class="da-title">Generar Paper Final</div>
+          <div class="da-sub">GenoPublisher — Exportar reporte científico PDF</div>
+        </div>
+      </button>
+    </div>
+  </section>
+
+  <!-- ======================== DROSOPHILA ======================== -->
+  <section class="module hidden" id="module-drosophila" style="max-height: calc(100vh - 80px); overflow-y: auto;">
+    <div class="module-header">
+      <h1>The Fly-Dex Pro: Enciclopedia Genética</h1>
+      <p>Biblioteca de mutaciones, calculadora de vida y guía de laboratorio.</p>
+    </div>
+    
+    <div class="flydex-layout" style="display:grid; grid-template-columns: 250px 1fr; gap: 20px;">
+      
+      <!-- Menú lateral -->
+      <div class="card" style="padding:15px; grid-column:1 / 2; display:flex; flex-direction:column; gap:10px; align-self:start;">
+        <h3 style="margin-bottom:10px; font-size:14px; text-transform:uppercase; color:var(--text-secondary);">📚 Secciones</h3>
+        <button class="nav-btn active" onclick="FlyDex.showView('mutations', this)" style="width:100%; text-align:left; padding:8px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); border-radius:4px; cursor:pointer;">🧬 Biblioteca de Mutaciones</button>
+        <button class="nav-btn" onclick="FlyDex.showView('lifecycle', this)" style="width:100%; text-align:left; padding:8px; background:transparent; border:1px solid transparent; color:var(--text-secondary); cursor:pointer;">⏱️ Ciclo de Vida</button>
+        <button class="nav-btn" onclick="FlyDex.showView('chaos', this)" style="width:100%; text-align:left; padding:8px; background:transparent; border:1px solid transparent; color:var(--text-secondary); cursor:pointer;">⚠️ Incidentes: Modo Caos</button>
+        <button class="nav-btn" onclick="FlyDex.showView('mapping', this)" style="width:100%; text-align:left; padding:8px; background:transparent; border:1px solid transparent; color:var(--text-secondary); cursor:pointer;">🗺️ Atlas de Mapeo</button>
+        <hr style="border:none; border-bottom:1px solid rgba(255,255,255,0.1); margin:10px 0;">
+        <button class="nav-btn" onclick="FlyDex.showView('test', this)" style="width:100%; text-align:left; padding:8px; background:transparent; border:1px solid transparent; color:var(--accent-orange); cursor:pointer; font-weight:bold;">📝 Test de Identificación</button>
+      </div>
+
+      <!-- Área de contenido -->
+      <div class="card" style="padding:20px; grid-column:2 / 3;">
+        
+        <!-- VISTA: MUTACIONES -->
+        <div id="fd-view-mutations" class="fd-view">
+           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px; flex-wrap:wrap; gap:10px;">
+              <h2 style="margin:0;">Biblioteca de Alelos</h2>
+              <select id="fd-allele-selector" onchange="FlyDex.loadAllele(this.value)" style="width:250px; background:var(--bg-lighter); color:#fff; border:1px solid var(--border); padding:8px; border-radius:4px; max-width:100%;">
+                <option value="+" selected>Silvestre (+)</option>
+              </select>
+           </div>
+           
+           <div id="fd-allele-details" style="background:rgba(0,0,0,0.2); border:1px solid rgba(255,255,255,0.05); border-radius:8px; padding:20px;">
+              <!-- injected by JS -->
+           </div>
+           
+           <div style="margin-top:20px; font-size:13px; color:var(--text-secondary); background:rgba(0, 212, 170, 0.05); padding:10px; border-radius:4px; border-left:3px solid var(--accent-green); line-height:1.5;">
+              <strong>Nota sobre Marcadores:</strong> 🧬 = Autosómica (no sexual), <span style="color:#ff6bbf;font-weight:bold;">XX</span>/<span style="color:#6378ff;font-weight:bold;">XY</span> = Ligada al sexo. Los alelos ligados al sexo presentan herencia en cruz recíproca (Criss-Cross evidentes en cruces madre mutante × padre normal).
+           </div>
+        </div>
+
+        <!-- VISTA: CICLO DE VIDA -->
+        <div id="fd-view-lifecycle" class="fd-view hidden">
+          <h2>Simulador de Desarrollo y Eclosión</h2>
+          <p style="opacity:0.8; margin-bottom:15px;">Drosophila melanogaster tiene una tasa de desarrollo dependiente de la temperatura. En el laboratorio, usa incubadoras DBO para controlar los tiempos.</p>
+          
+          <div style="display:flex; gap:15px; margin:20px 0; flex-wrap:wrap;">
+             <div style="flex:1; min-width:150px; background:var(--bg-lighter); padding:15px; border-radius:8px; text-align:center;">
+                <h4 style="color:var(--accent-blue);">18°C</h4>
+                <div style="font-size:32px; font-weight:bold; margin:10px 0;">19 días</div>
+                <div style="font-size:12px; opacity:0.7;">Lento. "Congela" procesos en fin de semana.</div>
+             </div>
+             <div style="flex:1; min-width:150px; background:rgba(0,212,170,0.1); border:1px solid var(--accent-green); padding:15px; border-radius:8px; text-align:center;">
+                <h4 style="color:var(--accent-green);">25°C</h4>
+                <div style="font-size:32px; font-weight:bold; margin:10px 0;">10 días</div>
+                <div style="font-size:12px; opacity:0.7;">Óptimo. Equilibrio de velocidad y viabilidad.</div>
+             </div>
+             <div style="flex:1; min-width:150px; background:rgba(255,107,107,0.1); padding:15px; border-radius:8px; text-align:center; border:1px solid var(--accent-red);">
+                <h4 style="color:var(--accent-red);">29°C</h4>
+                <div style="font-size:32px; font-weight:bold; margin:10px 0;">7 días</div>
+                <div style="font-size:12px; opacity:0.7;">Riesgo de esterilidad térmica en machos.</div>
+             </div>
+          </div>
+          
+          <div style="background:rgba(255,255,255,0.03); padding:15px; border-radius:6px; border-left:3px solid var(--accent-yellow);">
+             <h4 style="color:var(--accent-yellow); margin-bottom:5px;">⚠️ La Ventana de Virginidad (8-12h)</h4>
+             <p style="font-size:13px; line-height:1.4; opacity:0.9;">Drosophila almacena esperma en espermatecas. Para un cruce controlado, es OBLIGATORIO usar hembras vírgenes. Una hembra eclosionada tarda 8h en ser receptiva. Vacía el vial (limpiar padres) y recoge hijas 6h después para 100% garantía virgen.</p>
+          </div>
+        </div>
+
+        <!-- VISTA: MODO CAOS -->
+        <div id="fd-view-chaos" class="fd-view hidden">
+          <h2>Guía Científica del Modo Caos</h2>
+          <p style="opacity:0.8;">El simulador <strong>VirtualFly</strong> puede operar en modelos ideales (Mendel/Morgan matemáticos) o en Modo Caos (Realidad biológica):</p>
+          
+          <div style="margin-top:15px; display:flex; flex-direction:column; gap:10px;">
+             <div style="background:rgba(0,0,0,0.2); padding:12px; border-left:3px solid var(--accent-red); border-radius:4px;">
+               <strong style="color:var(--accent-red);">1. Letalidad Homocigota</strong><br>
+               <span style="font-size:13px; opacity:0.8;">Fenotipos mutantes dominantes visibles (Curly Cy, Plum Pm) suelen ser letales si se heredan dos copias (Cy/Cy). El Modo Caos elimina estos embriones, sesgando fuertemente el 3:1 a un 2:1 real.</span>
+             </div>
+             <div style="background:rgba(0,0,0,0.2); padding:12px; border-left:3px solid var(--accent-blue); border-radius:4px;">
+               <strong style="color:var(--accent-blue);">2. Penetrancia y Expresividad</strong><br>
+               <span style="font-size:13px; opacity:0.8;">Las mutaciones no siempre son un "interruptor". Algunas tienen penetrancia incompleta (mutantes que disimulan ser silvestres) o expresividad variable (alas vestigiales versus alas ligeramente dañadas).</span>
+             </div>
+             <div style="background:rgba(0,0,0,0.2); padding:12px; border-left:3px solid var(--accent-orange); border-radius:4px;">
+               <strong style="color:var(--accent-orange);">3. Índice de Eficacia Reproductiva</strong><br>
+               <span style="font-size:13px; opacity:0.8;">Las moscas mutantes fallan. Los machos White son funcionalmente ciegos en la cría en masa; las Vestigial no pueden cantar con las alas. Tienen menos fitness y desvían ligeramente todas las proporciones recesivas a la baja.</span>
+             </div>
+          </div>
+        </div>
+
+        <!-- VISTA: MAPEO -->
+        <div id="fd-view-mapping" class="fd-view hidden">
+           <h2>Atlas de Mapeo de 3 Puntos (Cruce Trihíbrido)</h2>
+           <p style="opacity:0.8;">Guía rápida para generar mapas usando el Geno-Comparator del Mapeo de 3 Puntos.</p>
+           
+           <ol style="margin-top:15px; font-size:14px; line-height:1.6; padding-left:20px; color:var(--text-secondary);">
+              <li style="margin-bottom:8px;"><strong style="color:var(--text-primary);">Padres (P):</strong> Las dos clases con más individuos. Cromosomas originales intactos.</li>
+              <li style="margin-bottom:8px;"><strong style="color:var(--text-primary);">Dobles Recombinantes (DR):</strong> Las dos clases menos abundantes. Dos entrecruzamientos (crossovers) seguidos.</li>
+              <li style="margin-bottom:8px;"><strong style="color:var(--text-primary);">Locus Central:</strong> Compara Parental con DR. El rasgo que 'difiere' está físicamente en el centro.</li>
+              <li style="margin-bottom:8px;"><strong style="color:var(--text-primary);">Distancias (cM):</strong> $\\frac{(R + DR)}{N_{total}} \\times 100$. (1% recombinación = 1 Unidad de Mapa o cM).</li>
+              <li style="margin-bottom:8px;"><strong style="color:var(--text-primary);">Coeficiente de Coincidencia (CC):</strong> $\\frac{\\text{DR Observados}}{\\text{DR Esperados}}$.</li>
+              <li><strong style="color:var(--text-primary);">Interferencia (I):</strong> $1 - CC$. Si I es alto (ej: 0.8), un crossover bloquea físicamente al 80% de un segundo crossover adyacente.</li>
+           </ol>
+        </div>
+
+        <!-- VISTA: TEST -->
+        <div id="fd-view-test" class="fd-view hidden">
+           <h2>Trainer: Destreza Visual de Mutaciones</h2>
+           <p style="opacity:0.8;">Calibra tu vista antes de someterte al GenoChallenge o la Lupa Binocular.</p>
+           <div id="fd-test-container" style="background:#111; padding:30px 20px; border-radius:8px; border:1px solid rgba(255,255,255,0.05); text-align:center; margin-top:20px;">
+              <div id="fd-test-img" style="font-size:72px; margin-bottom:15px; filter: drop-shadow(0 0 10px rgba(0,212,170,0.3)); display:inline-block;">🦟</div>
+              <h3 id="fd-test-desc" style="color:var(--accent-blue); margin-bottom:20px; min-height:45px;">Cargando especímen...</h3>
+              <div id="fd-test-options" style="display:flex; justify-content:center; gap:12px; flex-wrap:wrap;">
+                 <!-- JS inyecta botones aquí -->
+              </div>
+              <div id="fd-test-feedback" style="margin-top:20px; font-weight:bold; height:20px;"></div>
+           </div>
+        </div>
+        
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== ESTADÍSTICA ======================== -->
+  <section class="module hidden" id="module-estadistica">
+    <div class="module-header">
+      <h1>Análisis Estadístico χ² (Chi-cuadrado)</h1>
+      <p>Verifica si los datos observados se ajustan a los modelos mendelianos esperados</p>
+    </div>
+    <div class="stats-layout">
+      <div class="card">
+        <h3>Configuración del Análisis</h3>
+        <div class="form-group">
+          <label>Proporción esperada</label>
+          <select id="ratio-select" onchange="actualizarRatio()">
+            <option value="3:1">3:1 — Monohibrido dominancia completa</option>
+            <option value="9:3:3:1">9:3:3:1 — Dihibrido</option>
+            <option value="1:1">1:1 — Retrocruza</option>
+            <option value="1:2:1">1:2:1 — Dominancia incompleta</option>
+            <option value="1:1:1:1">1:1:1:1 — Retrocruza dihibrida</option>
+            <option value="personalizado">Personalizado</option>
+          </select>
+        </div>
+        <div id="chi-personalizado" class="hidden form-group">
+          <label>Proporciones personalizadas (separadas por :)</label>
+          <input type="text" id="chi-proporciones-custom" placeholder="Ej: 2:1:1" oninput="actualizarTablaDesdeEstado()" />
+        </div>
+        <div id="chi-table-wrapper">
+          <table class="chi-table" id="chi-table">
+            <thead>
+              <tr><th>Clase Fenotípica</th><th>Observado (O)</th><th>Esperado (E)</th><th>(O-E)²/E</th></tr>
+            </thead>
+            <tbody id="chi-table-body"></tbody>
+            <tfoot>
+              <tr><td colspan="2"><strong>Total</strong></td><td id="chi-total-e">—</td><td id="chi-total-chi">—</td></tr>
+            </tfoot>
+          </table>
+        </div>
+        <div class="form-group mt">
+          <label>Nivel de Significancia (α)</label>
+          <select id="alpha-select">
+            <option value="0.05" selected>0.05 (5%)</option>
+            <option value="0.01">0.01 (1%)</option>
+            <option value="0.001">0.001 (0.1%)</option>
+          </select>
+        </div>
+        <button class="btn-primary" onclick="calcularChi()">Calcular Chi-cuadrado</button>
+      </div>
+      <div class="card resultado-card" id="resultado-chi">
+        <h3>Resultado del Análisis</h3>
+        <div class="resultado-placeholder">
+          <span>📐</span>
+          <p>Ingresa los datos y haz clic en "Calcular"</p>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Frecuencias de Recombinación (en centiMorgans)</h3>
+      <div class="cm-layout">
+        <div class="form-group">
+          <label>Individuos clase parental</label>
+          <input type="number" id="cm-parentales" placeholder="0" min="0"/>
+        </div>
+        <div class="form-group">
+          <label>Individuos recombinantes</label>
+          <input type="number" id="cm-recombinantes" placeholder="0" min="0"/>
+        </div>
+        <button class="btn-secondary" onclick="calcularCM()">Calcular cM</button>
+        <div class="cm-result" id="cm-result">—</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== PEDIGRÍ INTERACTIVO ======================== -->
+  <section class="module hidden" id="module-pedigree">
+    <div class="module-header">
+      <h1 id="ped-header-title">🧬 Simulador de Pedigrí Interactivo <span id="ped-mode-badge" style="font-size:12px; background:rgba(0,212,170,0.2); padding:4px 8px; border-radius:4px; margin-left:10px; color:#00d4aa; vertical-align:middle;">Modo: Autosómico</span></h1>
+      <p>Arrastra los individuos entre sí para cruzarlos — Motor GenoCore V4</p>
+    </div>
+
+    <div class="ped-sim-layout">
+      <!-- Panel de herramientas -->
+      <div class="card ped-toolbox">
+        <h3>⚒ Herramientas</h3>
+        
+        <div class="ped-mode-selector" style="margin-bottom:15px; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">
+          <h4 style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">MODO DE HERENCIA</h4>
+          <div style="display:flex; gap:5px;">
+            <button id="btn-mode-auto" class="btn-primary" style="flex:1; font-size:11px; padding:6px;" onclick="PedigreeEngine.setMode('auto')">🧬 Autosómico</button>
+            <button id="btn-mode-sex" class="btn-secondary" style="flex:1; font-size:11px; padding:6px;" onclick="PedigreeEngine.setMode('sex')">XY Sexo</button>
+          </div>
+        </div>
+
+        <button class="btn-primary btn-full" onclick="PedigreeEngine.spawnNode('M')" style="margin-bottom:5px;">+ Nuevo ♂ Macho</button>
+        <button class="btn-purple btn-full" onclick="PedigreeEngine.spawnNode('F')">+ Nueva ♀ Hembra</button>
+        <hr style="border-color:rgba(255,255,255,0.1);margin:12px 0"/>
+
+        <h4 style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">DICCIONARIO DE ALELOS</h4>
+        <div class="allele-grid" id="allele-grid">
+          <!-- generado por JS -->
+        </div>
+
+        <hr style="border-color:rgba(255,255,255,0.1);margin:12px 0"/>
+        <h4 style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">SELECCIONADO</h4>
+        <div id="ped-selected-info" class="ped-selected-info">
+          <p style="font-size:12px;color:var(--text-secondary);">Haz clic en un nodo</p>
+        </div>
+
+        <hr style="border-color:rgba(255,255,255,0.1);margin:12px 0"/>
+        
+        <!-- Pheno-Fill Morpho-Selector -->
+        <h4 style="font-size:12px;color:var(--accent-green);margin-bottom:8px; display:flex; align-items:center; gap:5px;"><span>🧬</span> PHENO-FILL (RASTREO)</h4>
+        <div id="ped-morpho-selector" style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+          <!-- dynamic buttons -->
+          <button class="ped-morpho-btn active" onclick="PedigreeEngine.setFillMode(null)">🔘 Sin filtro</button>
+        </div>
+        <div id="ped-legend-fill" style="margin-bottom:12px;"></div>
+
+        <hr style="border-color:rgba(255,255,255,0.1);margin:12px 0"/>
+        
+        <h4 style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">GENODEMO (Profesor)</h4>
+        <div style="display:flex; gap:5px; margin-bottom:8px;">
+          <select id="ped-ejemplo-select" style="flex:1; padding:6px; border-radius:4px; background:var(--card-bg); color:#fff; border:1px solid rgba(255,255,255,0.1); font-size:11px;">
+            <option value="mendel">Mendel Clásico (e)</option>
+            <option value="morgan">Morgan (Ligado al X)</option>
+            <option value="letal">Letalidad (Curly)</option>
+          </select>
+          <button class="btn-success" onclick="PedigreeEngine.cargarEjemplo()" title="Autocompletar Ejemplo" style="padding:6px 10px; font-size:13px;">🪄</button>
+        </div>
+
+        <hr style="border-color:rgba(255,255,255,0.1);margin:12px 0"/>
+        <div style="display:flex; gap:5px;">
+           <button class="btn-secondary" style="flex:1; font-size:11px; padding:6px;" onclick="PedigreeEngine.clearAll()" title="Pizarra Limpia">🗑 Pizarra Limpia</button>
+           <button class="btn-secondary" style="flex:1; font-size:11px; padding:6px;" onclick="PedigreeEngine.saveState()">💾 Guardar</button>
+        </div>
+      </div>
+
+      <!-- Workspace / tablero de nodos -->
+      <div class="ped-workspace-wrap" style="position:relative;">
+        <div id="ped-genoguide-inference" style="position:absolute; bottom:20px; left:20px; z-index:100; max-width:400px; padding:15px; border-radius:8px; font-size:12px; line-height:1.5; pointer-events:none; text-shadow:0 1px 3px rgba(0,0,0,0.8); background:rgba(10,15,30,0.85); border:1px solid rgba(0,212,170,0.3); backdrop-filter:blur(4px); box-shadow:0 10px 30px rgba(0,0,0,0.5);"></div>
+        
+        <div id="ped-workspace-viewport" class="ped-workspace-viewport" style="flex:1; position:relative; overflow:hidden; border: 1px solid var(--border); border-radius: var(--radius); cursor: grab; background: #0b1121;">
+          <div id="ped-workspace" class="ped-workspace" style="position:absolute; width: 10000px; height: 10000px; left: 0px; top: 0px; border:none; border-radius:0;">
+            <svg id="ped-lines" style="position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0;"></svg>
+            <div class="ped-workspace-hint" id="ped-hint" style="position:absolute; top: 5000px; left: 5000px; transform: translate(-50%, -50%);">
+              Añade un Macho y una Hembra con los botones.<br/>
+              <span style="font-size:12px;opacity:0.6;">Usa Click Derecho sobre dos individuos para cruzarlos.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Área de resultados del cruce -->
+        <div id="ped-cross-result" class="ped-cross-result hidden">
+          <div class="cross-result-header">
+            <span id="cross-result-title">Resultado del Cruce F1</span>
+            <button onclick="PedigreeEngine.closeCrossResult()" class="gg-close-btn">✕</button>
+          </div>
+          <div id="cross-result-body" class="cross-result-body"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== VIRTUALFLY SIMULATOR ======================== -->
+  <section class="module hidden" id="module-simulator">
+    <div class="module-header" style="background: linear-gradient(135deg, rgba(99,120,255,0.1), rgba(0,212,170,0.1)); border: 1px solid rgba(0,212,170,0.3); border-radius: 8px; padding: 20px;">
+      <h1>🧬 VirtualFly Simulator Pro: Laboratorio de Contingencia</h1>
+      <p>Simulación de cruces mendelianos con <strong>ruido biológico y estocástico</strong>. Genera poblaciones experimentales simuladas para análisis de resultados.</p>
+    </div>
+
+    <div class="dashboard-grid">
+      <div class="card">
+        <h3>1. Configurar Cruce Parental (Vial Virtual)</h3>
+
+        <div style="margin-top:15px; display:flex; gap:10px; background:rgba(0,0,0,0.2); border-radius:8px; padding:10px; align-items:center; border:1px solid rgba(255,255,255,0.05);">
+          <label style="font-weight:bold; color:var(--text-secondary); font-size:11px; margin-right:5px; text-transform:uppercase; letter-spacing:1.5px;">Modo de Herencia</label>
+          <button id="vf-mode-auto" class="btn-secondary" style="flex:1; padding:8px; font-size:13px; border-color:var(--accent-green); color:var(--accent-green); background:rgba(0,212,170,0.1);" onclick="VirtualFly.setMode('auto')">🧬 Autosómica</button>
+          <button id="vf-mode-sex" class="btn-secondary" style="flex:1; padding:8px; font-size:13px;" onclick="VirtualFly.setMode('sex')">XX/XY Ligada al Sexo</button>
+        </div>
+        
+        <div style="display:flex; gap:15px; margin-top:15px;">
+          <div style="flex:1; background:rgba(0,0,0,0.2); padding:15px; border-radius:8px; border:1px solid rgba(255,255,255,0.05);">
+            <label style="color:var(--accent-blue); font-weight:bold; margin-bottom:8px; display:block;">♂ Alelos del Macho</label>
+            <div id="vf-chips-m" style="display:flex; flex-wrap:wrap; gap:6px; min-height:45px;"></div>
+            <input type="hidden" id="vf-male-alleles" value="" />
+          </div>
+
+          <div style="flex:1; background:rgba(0,0,0,0.2); padding:15px; border-radius:8px; border:1px solid rgba(255,255,255,0.05);">
+            <label style="color:#ff6bbf; font-weight:bold; margin-bottom:8px; display:block;">♀ Alelos de la Hembra</label>
+            <div id="vf-chips-f" style="display:flex; flex-wrap:wrap; gap:6px; min-height:45px;"></div>
+            <input type="hidden" id="vf-female-alleles" value="" />
+          </div>
+        </div>
+
+        <div style="margin-top:20px; background:rgba(0,0,0,0.2); padding:15px; border-radius:8px; border:1px solid rgba(255,255,255,0.05);">
+          <label style="font-weight:bold; color:var(--text-primary);">2. Tamaño de la Población y Fallo de Cultivo</label>
+          <div style="display:flex; gap:15px; align-items:center; margin-top:10px;">
+            <div style="flex:1;">
+              <label style="font-size:12px; color:var(--text-secondary);">Descendencia Solicitada (N):</label>
+              <input type="number" id="vf-n" value="250" min="10" max="10000" style="width:100%; border:1px solid rgba(255,255,255,0.1); background:var(--bg-lighter); color:#fff; border-radius:4px; padding:8px; font-weight:bold;"/>
+            </div>
+            <div style="flex:2; padding-top:10px; display:flex; flex-direction:column; gap:8px;">
+              <div>
+                <input type="checkbox" id="vf-noise" checked />
+                <label for="vf-noise" style="cursor:pointer; display:inline-block; font-size:13px; color:var(--accent-orange);">Aplicar Ruido Biológico Estadístico (Distribución Normal)</label>
+              </div>
+              <div style="background:rgba(255, 107, 107, 0.1); padding:4px 8px; border-radius:4px; border:1px solid rgba(255, 107, 107, 0.2);">
+                <input type="checkbox" id="vf-chaos" />
+                <label for="vf-chaos" style="cursor:pointer; display:inline-block; font-size:13px; color:#ff6bbf; font-weight:bold;">🔥 Habilitar Modo Caos (2% Prob. Incidentes de Laboratorio)</label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:20px;">
+          <button class="btn-success" id="vf-btn-simular" style="flex:2; padding:14px; font-size:16px; font-weight:bold; text-shadow: 0 1px 3px rgba(0,0,0,0.5);" onclick="VirtualFly.simular()">🔬 GENERAR VIAL VIRTUAL F1</button>
+          <button class="btn-secondary" style="flex:0.3; padding:14px; font-size:18px;" onclick="VirtualFly.Presets.showSaveModal()" title="Guardar en Omni-Stock Pro">⭐</button>
+          <button class="btn-secondary" id="vf-geno-check-btn" style="flex:1; padding:14px; font-size:15px; background:rgba(0,0,0,0.3); border:1px solid #3d52d5; color:#6378ff; font-weight:bold;" onclick="VirtualFly.genoCheck()">🧪 GenoCheck (Test)</button>
+        </div>
+        
+        <div style="display:flex; gap:10px; margin-top:10px;">
+          <button class="btn-primary" style="flex:1; padding:12px; font-size:14px; font-weight:bold; background:rgba(255, 107, 191, 0.15); border: 1px solid rgba(255, 107, 191, 0.4); color:#ff6bbf;" onclick="generateBlindExperiment()">🎓 Modo Examen: Generar Desafío de Vial Ciego</button>
+        </div>
+
+        <!-- Locus Incompatibility Banner -->
+        <div id="vf-locus-banner" style="display:none; margin-top:14px; padding:14px 16px; border-radius:8px; background:rgba(255,79,107,0.1); border:2px solid rgba(255,79,107,0.5); animation:pulse 2s infinite;">
+          <div style="display:flex; align-items:flex-start; gap:12px;">
+            <span style="font-size:22px; flex-shrink:0;">⚠️</span>
+            <div style="flex:1;">
+              <div style="font-weight:bold; color:var(--accent-red); font-size:13px; margin-bottom:5px;">INCOMPATIBILIDAD DE LOCUS DETECTADA</div>
+              <div id="vf-locus-hint" style="font-size:12px; color:var(--text-primary); line-height:1.6; margin-bottom:10px;"></div>
+              <button id="vf-locus-fix-btn" style="background:var(--accent-red); color:#fff; border:none; padding:8px 16px; border-radius:6px; cursor:pointer; font-size:12px; font-weight:bold;"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- GenoGuide Hint Banner (Compound Heterozygosis) -->
+        <div id="vf-genoguide-banner" style="display:none; margin-top:10px; padding:12px 16px; border-radius:8px; background:rgba(99,120,255,0.1); border:1px solid rgba(99,120,255,0.4); border-left:4px solid var(--accent-blue);">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span style="font-size:20px;">💡</span>
+            <div style="flex:1;">
+              <div style="font-weight:bold; color:var(--accent-blue); font-size:12px; margin-bottom:2px;">GENO-GUIDE: HETEROCIGOSIS COMPUESTA</div>
+              <div style="font-size:11px; color:var(--text-primary); line-height:1.4;">Has seleccionado dos alelos distintos para el mismo locus. En Drosophila, esto suele resultar en un fenotipo intermedio o determinado por la jerarquía de dominancia (serie alélica).</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="vf-locus-snackbar" style="display:none; margin-top:10px; padding:8px 14px; border-radius:6px; background:rgba(0,212,170,0.12); border:1px solid rgba(0,212,170,0.35); color:#00d4aa; font-size:12px; line-height:1.5; transition: opacity 0.4s;">
+          <span id="vf-locus-msg"></span>
+        </div>
+
+        <div id="vf-presets-cont" style="margin-top:20px; border-top:1px solid rgba(255,255,255,0.05); padding-top:15px;">
+           <label style="font-size:11px; color:var(--text-secondary); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; display:block;">📂 Mis Cepas Favoritas (GenoPresets)</label>
+           <div id="vf-presets-list" style="display:flex; flex-direction:column; gap:6px;">
+              <div style="font-size:11px; color:rgba(255,255,255,0.3); font-style:italic;">No hay cruces guardados todavía.</div>
+           </div>
+        </div>
+      </div>
+
+      <div class="card" style="display:flex; flex-direction:column;">
+        <h3>3. Bandeja de Conteo (Resultados del Vial)</h3>
+        
+        <div id="vf-tray" style="flex:1; background:rgba(0,0,0,0.3); border-radius:8px; padding:15px; margin-top:10px; border:1px solid rgba(0,212,170,0.2); min-height: 250px; display:flex; flex-direction:column;">
+          <div style="text-align:center; color:var(--text-secondary); margin:auto; font-size:14px; opacity:0.6;">El vial está vacío. Genera un cruce para observar fenotipos.</div>
+        </div>
+
+        <div style="margin-top:15px; background:rgba(0,0,0,0.2); padding:10px; border-radius:6px; border:1px solid rgba(255,255,255,0.05);">
+          <label style="font-weight:bold; font-size:12px; color:var(--accent-blue);">📓 Log del Investigador (Reporte de Incidentes)</label>
+          <textarea id="vf-incident-report" placeholder="Anota aquí si has descartado algún dato por contaminación, hembras no vírgenes o baja viabilidad..." style="width:100%; height:60px; margin-top:5px; background:var(--bg-lighter); color:#fff; border:1px solid rgba(255,255,255,0.1); border-radius:4px; padding:8px; font-size:12px; resize:vertical;"></textarea>
+        </div>
+
+        <div style="margin-top:15px; display:flex; gap:10px;">
+          <button class="btn-secondary" style="flex:1; border:1px solid #ffcc00; color:#ffcc00;" onclick="VirtualFly.mostrarPunnett()">📊 Ver Cuadro de Punnett Teórico</button>
+          <button class="btn-secondary" style="flex:1; border:1px solid var(--accent-blue); color:var(--accent-blue);" onclick="VirtualFly.exportarChi()">⚡ Exportar a Estadística χ²</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== CONTADOR FENOTÍPICO MULTIPLE ======================== -->
+  <section class="module hidden" id="module-counter">
+    <div class="module-header">
+      <h1>🧮 GenoCounter-Alpha (Multi-Target)</h1>
+      <p>Módulo para llevar el recuento simultáneo de múltiples fenotipos al microscopio virtual o real.</p>
+    </div>
+    
+    <div class="card" style="margin-bottom:20px; background:rgba(0,0,0,0.2);">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:20px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:300px;">
+          <label style="font-weight:bold; color:var(--accent-blue);">➕ Añadir nueva categoría de conteo:</label>
+          <div style="display:flex; gap:10px; margin-top:8px;">
+            <select id="counter-selector" style="flex:1; border:1px solid rgba(255,255,255,0.1); background:var(--bg-lighter); color:#fff; border-radius:4px; padding:8px; font-size:13px;"></select>
+            <input type="text" id="counter-custom" placeholder="o escribe fenotipo (ej. Cy/+)" style="flex:1; border:1px solid rgba(255,255,255,0.1); background:var(--bg-lighter); color:#fff; border-radius:4px; padding:8px; font-size:13px;" />
+            <button class="btn-success" onclick="GenoCounter.addCounter()" style="padding:0 20px;">Añadir</button>
+          </div>
+        </div>
+        <div>
+          <button class="btn-primary" onclick="GenoCounter.enviarAEstadistica()" style="padding:10px 16px; font-weight:bold; box-shadow:0 4px 15px rgba(99,120,255,0.3);">⚡ Transvasar todos a Estadística χ²</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="gc-counters-grid" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(320px, 1fr)); gap:15px;">
+      <!-- Contadores Dinámicos -->
+    </div>
+  </section>
+
+  <!-- ======================== INGESTA ======================== -->
+  <section class="module hidden" id="module-ingesta">
+    <div class="module-header">
+      <h1>Carga Masiva de Datos (ETL)</h1>
+      <p>Importa registros genotípicos/fenotípicos desde archivos CSV o Excel</p>
+    </div>
+    <div class="ingesta-layout">
+      <div class="card">
+        <h3>Subir Archivo</h3>
+        <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()" ondragover="dragOver(event)" ondrop="dropFile(event)">
+          <div class="dropzone-icon">📂</div>
+          <p>Arrastra tu CSV aquí o haz clic para seleccionar</p>
+          <p class="dropzone-hint">Columnas esperadas: ID, Sexo, Fenotipo, Padre_ID, Madre_ID, Generacion</p>
+          <input type="file" id="file-input" accept=".csv,.txt" hidden onchange="procesarArchivo(event)"/>
+        </div>
+        <div class="form-group mt">
+          <label>Separador CSV</label>
+          <select id="csv-sep">
+            <option value=",">Coma (,)</option>
+            <option value=";">Punto y coma (;)</option>
+            <option value="\t">Tabulación</option>
+          </select>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Vista Previa de Datos</h3>
+        <div id="csv-preview"></div>
+        <div id="csv-stats" class="csv-stats hidden"></div>
+        <button class="btn-primary hidden" id="btn-importar" onclick="importarDatos()">✅ Confirmar Importación</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Registros Importados</h3>
+      <div id="imported-table-wrapper"></div>
+    </div>
+  </section>
+
+  <!-- ======================== MAPEO 3 PUNTOS ======================== -->
+  <section class="module hidden" id="module-mapeo3">
+    <div class="module-header">
+      <h1>🗺️ Mapeo Cromosómico de Tres Puntos</h1>
+      <p>Análisis de ligamiento complejo · Retrocruce trihíbrido de <em>Drosophila melanogaster</em></p>
+    </div>
+
+    <div class="mapeo-top-grid">
+      <!-- GENERADOR INVERSO (REVERSE MAPPING) -->
+      <div class="card" style="margin-bottom:20px; border:2px solid #ffcc00; grid-column: 1 / -1;">
+        <h3 style="color:#e6b800; display:flex; justify-content:space-between; cursor:pointer;" onclick="document.getElementById('rev-map-panel').classList.toggle('hidden')">
+           <span>🔄 Reverse Mapping & Data Generator (Simulador Inverso)</span>
+           <span style="font-size:12px; font-weight:normal; background:rgba(255, 204, 0, 0.1); padding:4px 8px; border-radius:4px; border:1px solid #ffcc00; color:#e6b800;">Mostrar / Ocultar Parámetros</span>
+        </h3>
+        <div id="rev-map-panel" class="hidden" style="margin-top:15px; border-top:1px solid rgba(255,255,255,0.05); padding-top:15px;">
+           <p style="font-size:13px; color:var(--text-secondary); margin-bottom:15px; line-height:1.5;">Define la arquitectura matemática del cromosoma (Distancias e Interferencia). El algoritmo de simulación estocástica generará un vial virtual crudo ("sucio" por ruido biológico) con 8 fenotipos, inyectándolo directamente en la tabla inferior para que intentes resolverlo como un problema ciego de laboratorio.</p>
+           
+           <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:15px; margin-bottom:15px;">
+             <div class="form-group">
+               <label>Genes (A, B, C)</label>
+               <input type="text" id="rm-genes" value="y, w, f" placeholder="ej. y, w, f"/>
+             </div>
+             <div class="form-group">
+               <label>Distancia Vínculo 1 (cM)</label>
+               <input type="number" id="rm-d1" value="12.5" step="0.1" min="0" max="50"/>
+             </div>
+             <div class="form-group">
+               <label>Distancia Vínculo 2 (cM)</label>
+               <input type="number" id="rm-d2" value="20.0" step="0.1" min="0" max="50"/>
+             </div>
+             <div class="form-group">
+               <label>Coef. de Interferencia (I)</label>
+               <input type="number" id="rm-i" value="0.2" step="0.05" min="0" max="1"/>
+             </div>
+             <div class="form-group">
+               <label>Población (N)</label>
+               <input type="number" id="rm-n" value="3500"/>
+             </div>
+           </div>
+           
+           <div style="display:flex; justify-content:flex-end;">
+             <button class="btn-primary" style="background:#e6b800; border-color:#e6b800; font-weight:bold; color:#111; padding:10px 20px; box-shadow:0 4px 15px rgba(230, 184, 0, 0.3);" onclick="ReverseMap.generarDatos()">🧬 Generar Test Sucio de Laboratorio</button>
+           </div>
+        </div>
+      </div>
+
+      <!-- Panel de entrada de datos -->
+      <div class="card">
+        <h3>Datos del Retrocruce — 8 Clases Fenotípicas</h3>
+        <div class="mapeo-genes-row">
+          <div class="form-group">
+            <label>Gen A (Locus 1)</label>
+            <input type="text" id="m3-genA" placeholder="Ej: vg (vestigial)" />
+          </div>
+          <div class="form-group">
+            <label>Gen B (Locus 2)</label>
+            <input type="text" id="m3-genB" placeholder="Ej: b (black)" />
+          </div>
+          <div class="form-group">
+            <label>Gen C (Locus 3)</label>
+            <input type="text" id="m3-genC" placeholder="Ej: cn (cinnabar)" />
+          </div>
+        </div>
+        <table class="chi-table" id="mapeo3-input-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Genotipo Observado</th>
+              <th>Fenotipo</th>
+              <th>Conteo (N)</th>
+            </tr>
+          </thead>
+          <tbody id="mapeo3-tbody">
+            <!-- 8 filas generadas dinámicamente por JS -->
+          </tbody>
+        </table>
+        <div class="mapeo-btn-row">
+          <button class="btn-primary" onclick="calcularMapeo3Puntos()">🧬 Calcular Mapa</button>
+          <button class="btn-secondary" onclick="cargarEjemploMapeo()">📋 Cargar Ejemplo</button>
+          <button class="btn-secondary" onclick="limpiarMapeo()">🗑 Limpiar</button>
+        </div>
+      </div>
+
+      <!-- Panel de clasificación automática -->
+      <div class="card" id="mapeo3-clasificacion">
+        <h3>Clasificación Automática de Clases</h3>
+        <div class="clasificacion-placeholder">
+          <span>🧬</span>
+          <p>Ingresa los conteos y pulsa "Calcular Mapa"</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Visualización del cromosoma -->
+    <div class="card mapeo-cromosoma-card">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3>Mapa Cromosómico — Distancias en centiMorgans (cM)</h3>
+          <button onclick="descargarMapaCromosomico()" style="background:transparent; border:1px solid rgba(255,255,255,0.2); color:white; border-radius:4px; padding:4px 8px; cursor:pointer; font-size:12px;">💾 Exportar PNG</button>
+      </div>
+      <canvas id="cromosomCanvas" height="160"></canvas>
+      <div id="mapeo3-interferencia" class="interferencia-box hidden"></div>
+    </div>
+
+    <!-- Tabla de resultados numéricos -->
+    <div class="card">
+      <h3>Resumen de Resultados</h3>
+      <div id="mapeo3-resultados" class="mapeo-resultados-placeholder">
+        <p style="color:var(--text-secondary);font-size:13px;">Los resultados aparecerán aquí tras el cálculo.</p>
+      </div>
+    </div>
+
+    <!-- Historial guardado (LocalStorage) -->
+    <div class="card">
+      <h3>Historial de Mapeos Guardados</h3>
+      <div id="mapeo3-historial"></div>
+    </div>
+  </section>
+
+  <!-- ======================== WRIGHT-FISHER (GENÉTICA POBLACIONES) ======================== -->
+  <section class="module hidden" id="module-wrightfisher">
+    <div class="module-header" style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <h1>🌍 Dinámica Evolutiva — Modelo Wright-Fisher</h1>
+        <p>Simulador estocástico de deriva genética y selección natural en poblaciones (Hardy-Weinberg y Fijación Alélica).</p>
+      </div>
+      <button class="btn-secondary" onclick="showModule('tratado'); setTimeout(() => scrollTratado('seccion-VII'), 100);" style="display:flex; align-items:center; gap:8px;">
+        <span style="font-size:18px;">📚</span> Ver Base Teórica
+      </button>
+    </div>
+
+    <div style="display:flex; gap:20px; align-items:flex-start;">
+      <!-- Panel de Controles -->
+      <div class="card" style="width:320px; flex-shrink:0; display:flex; flex-direction:column; gap:16px;">
+        <h3>⚙️ Parámetros de Población</h3>
+        
+        <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); padding:12px; border-radius:8px;">
+           <label style="font-size:12px; font-weight:bold; color:var(--text-primary); display:block; margin-bottom:8px;">Tamaño Poblacional (N): <span id="wf-n-val" style="color:var(--accent-blue);">1000</span></label>
+           <input type="range" id="wf-n" min="10" max="10000" step="10" value="1000" style="width:100%;" oninput="document.getElementById('wf-n-val').textContent = this.value">
+        </div>
+
+        <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); padding:12px; border-radius:8px;">
+           <label style="font-size:12px; font-weight:bold; color:var(--text-primary); display:block; margin-bottom:8px;">Frecuencia Mutante Inicial (q₀): <span id="wf-q-val" style="color:var(--accent-purple);">0.5</span></label>
+           <input type="range" id="wf-q0" min="0.01" max="0.99" step="0.01" value="0.5" style="width:100%;" oninput="document.getElementById('wf-q-val').textContent = this.value">
+        </div>
+
+        <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); padding:12px; border-radius:8px;">
+           <label style="font-size:12px; font-weight:bold; color:var(--text-primary); display:block; margin-bottom:8px;">Eficacia Biológica Mutante (w): <span id="wf-w-val" style="color:var(--accent-green);">1.00</span></label>
+           <div style="font-size:10px; color:var(--text-secondary); margin-bottom:6px;">w=1 (Neutral) | w<1 (Selección contra mutante)</div>
+           <input type="range" id="wf-w" min="0.0" max="1.0" step="0.05" value="1.0" style="width:100%;" oninput="document.getElementById('wf-w-val').textContent = parseFloat(this.value).toFixed(2)">
+        </div>
+
+        <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); padding:12px; border-radius:8px;">
+           <label style="font-size:12px; font-weight:bold; color:var(--text-primary); display:block; margin-bottom:8px;">Generaciones a Simular (t): <span id="wf-t-val" style="color:#ff9a3c;">100</span></label>
+           <input type="range" id="wf-t" min="10" max="500" step="10" value="100" style="width:100%;" oninput="document.getElementById('wf-t-val').textContent = this.value">
+        </div>
+
+        <div>
+          <button class="btn-success" style="width:100%; padding:10px; font-size:14px;" onclick="WrightFisher.runSimulation()">▶ Simular Trayectoria (1x)</button>
+          <button class="btn-secondary" style="width:100%; padding:10px; font-size:12px; margin-top:8px; border-color:#6378ff; color:#6378ff;" onclick="WrightFisher.runBulkSimulation(5)">🔄 5 Trayectorias Simultáneas</button>
+        </div>
+      </div>
+
+      <!-- Gráfico y Análisis -->
+      <div style="flex:1; display:flex; flex-direction:column; gap:20px;">
+        <div class="card" style="padding:15px; background:var(--card-bg-gradient);">
+           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+             <h3 style="margin:0;">📈 Frecuencia Alélica Mutante (q)</h3>
+             <div>
+                <button class="btn-secondary" style="font-size:11px; padding:4px 8px;" onclick="WrightFisher.clearChart()">🗑 Limpiar Gráfica</button>
+                <button class="btn-primary" style="font-size:11px; padding:4px 8px; margin-left:5px; background:rgba(0,212,170,0.2); color:#00d4aa; border:1px solid #00d4aa;" onclick="WrightFisher.saveToLIMS()">💾 Guardar en LIMS</button>
+             </div>
+           </div>
+           <div style="position:relative; height:350px; width:100%;">
+             <canvas id="chartWrightFisher"></canvas>
+           </div>
+        </div>
+
+        <!-- Escenarios y Analítica -->
+        <div style="display:flex; gap:15px;">
+           <div class="card" style="flex:1;">
+             <h4>🧪 Escenarios Predefinidos</h4>
+             <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+               <button class="btn-secondary" style="text-align:left; font-size:12px;" onclick="WrightFisher.loadPreset('fundador')">🏝 <strong>Efecto Fundador:</strong> N=20, q₀=0.8, w=1</button>
+               <button class="btn-secondary" style="text-align:left; font-size:12px;" onclick="WrightFisher.loadPreset('purificadora')">💀 <strong>Selección Purificadora:</strong> N=5000, q₀=0.5, w=0.1</button>
+               <button class="btn-secondary" style="text-align:left; font-size:12px;" onclick="WrightFisher.loadPreset('deriva')">🎲 <strong>Deriva Pura (Neutral):</strong> N=100, q₀=0.5, w=1.0</button>
+             </div>
+           </div>
+           
+           <div class="card" style="flex:1; background:rgba(99,120,255,0.05); border-color:#6378ff;">
+             <h4 style="color:#6378ff;">📊 Reporte Hardy-Weinberg H₀</h4>
+             <div id="wf-report" style="font-size:13px; color:var(--text-secondary); line-height:1.6; margin-top:10px;">
+               Ejecuta una simulación para comparar las frecuencias genotípicas observadas vs esperadas en la última generación.
+             </div>
+           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== GENODEMO / GENOCHALLENGE ======================== -->
+  <section class="module hidden" id="module-genochallenge">
+    <div class="module-header">
+      <h1>🎯 GenoChallenge — Centro de Evaluación</h1>
+      <p>Modo de examen a ciegas. Demuestra tus deducciones genéticas rellenando los genotipos en base al fenotipo observado.</p>
+    </div>
+
+    <div class="gc-layout" style="display:flex; gap:20px; min-height:600px;">
+      
+      <!-- Panel lateral de desafíos -->
+      <div class="card" style="width:280px; display:flex; flex-direction:column; gap:15px;">
+        <h3>📋 Panel de Control</h3>
+        
+        <div style="background:var(--card-bg-gradient); padding:15px; border-radius:var(--radius); border:1px solid rgba(255,255,255,0.05);">
+          <h4 style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">GENERADOR DE EXAMEN</h4>
+          <button class="btn-primary btn-full" onclick="GenoChallenge.generateChallenge('auto')" style="margin-bottom:8px;">🧬 Misterio Autosómico</button>
+          <button class="btn-purple btn-full" onclick="GenoChallenge.generateChallenge('sex')">XX/XY Ligado al Sexo</button>
+        </div>
+
+        <div style="background:var(--card-bg-gradient); padding:15px; border-radius:var(--radius); border:1px solid rgba(255,255,255,0.05); flex:1;">
+          <h4 style="font-size:12px; color:var(--text-secondary); margin-bottom:10px;">💡 PISTAS Y ESTADO</h4>
+          <div id="gc-pista-box" style="font-size:12px; color:#aaa; font-style:italic; margin-bottom:15px;">Selecciona un reto para empezar.</div>
+          
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary);">
+             <span>Cronómetro:</span>
+             <span id="gc-timer" style="font-family:'JetBrains Mono'; font-weight:bold; color:#fff;">--:--</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); margin-top:5px;">
+             <span>Aciertos:</span>
+             <span id="gc-aciertos" style="font-weight:bold; color:var(--accent-green);">0</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; color:var(--text-secondary); margin-top:5px;">
+             <span>Errores:</span>
+             <span id="gc-errores" style="font-weight:bold; color:var(--accent-red);">0</span>
+          </div>
+        </div>
+
+        <button class="btn-success btn-full" onclick="GenoChallenge.corregirExamen()" id="btn-corregir-gc" disabled>📝 Corregir Examen</button>
+        <button class="btn-secondary btn-full" onclick="GenoChallenge.sendToPublisher()">📨 Traspasar Nota al Publisher</button>
+      </div>
+
+      <!-- Área central del pedigrí ciego -->
+      <div class="card" style="flex:1; position:relative; overflow:auto; background:#0b1121;">
+         <div id="gc-workspace" style="position:relative; width: 100%; height: 100%; min-width:600px; min-height:500px;">
+            <!-- Renderizado dinámico del challenge -->
+            <div style="position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); color:var(--text-secondary); font-size:14px;">
+               Esperando a generar examen...
+            </div>
+         </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== GENOPUBLISHER ======================== -->
+  <section class="module hidden" id="module-publisher">
+    <div class="module-header">
+      <h1>📰 GenoPublisher</h1>
+      <p>Generador automatizado de reportes científicos con estándar APA 7ª ed. · Exportación PDF</p>
+    </div>
+    <div class="pub-layout">
+      <!-- Configuración del paper -->
+      <div class="card pub-config-card">
+        <h3>Configuración del Documento</h3>
+        <div class="form-group">
+          <label>Título del Paper</label>
+          <input type="text" id="pub-titulo" placeholder="Análisis Mendeliano de Drosophila melanogaster" />
+        </div>
+        <div class="form-group">
+          <label>Autor(es)</label>
+          <input type="text" id="pub-autores" placeholder="García, J.; López, M." />
+        </div>
+        <div class="form-group">
+          <label>Institución</label>
+          <input type="text" id="pub-institucion" placeholder="Universidad de..." />
+        </div>
+        <div class="form-group">
+          <label>Estilo de cita</label>
+          <select id="pub-estilo">
+            <option value="apa">APA 7ª Edición</option>
+            <option value="dis">Drosophila Information Service (DIS)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Secciones a incluir</label>
+          <div class="pub-checkboxes">
+            <label><input type="checkbox" id="pub-inc-chi" checked /> Análisis χ² (Chi-cuadrado)</label>
+            <label><input type="checkbox" id="pub-inc-mapeo" checked /> Mapa de Tres Puntos</label>
+            <label><input type="checkbox" id="pub-inc-hw" checked /> Equilibrio Hardy-Weinberg</label>
+            <label><input type="checkbox" id="pub-inc-biblio" checked /> Bibliografía Automática</label>
+            <label><input type="checkbox" id="pub-inc-sim" /> Resultados de Simulación VirtualFly</label>
+            <label><input type="checkbox" id="pub-inc-wf" checked /> Dinámica Evolutiva (Wright-Fisher)</label>
+            <label><input type="checkbox" id="pub-inc-genochallenge" checked /> Evaluación de GenoChallenge</label>
+            <label><input type="checkbox" id="pub-inc-pedidos" /> <span style="display:flex;align-items:center;gap:6px;">LIMS Lista de Pedidos <span id="pub-pedidos-badge" class="badge red" style="display:none;font-size:10px;"></span></span></label>
+            
+            <div style="margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.1);">
+               <label style="color:var(--accent-green);"><input type="checkbox" id="pub-cloud-sync" checked /> Contribuir a la Ciencia Abierta (GenoCloud DB)</label>
+            </div>
+          </div>
+        </div>
+        <button class="btn-primary" onclick="generarPaper()">📝 Generar Paper</button>
+        <button class="btn-accent" onclick="imprimirPaper()">🖨️ Exportar PDF (Imprimir)</button>
+        <button class="btn-secondary" onclick="copiarLatex()">⬛ Copiar LaTeX</button>
+      </div>
+
+      <!-- Vista previa del paper -->
+      <div class="card pub-preview-card">
+        <h3>Vista Previa del Documento</h3>
+        <div id="pub-preview" class="pub-paper-preview">
+          <div style="color:var(--text-secondary);text-align:center;padding:60px 20px;">
+            <div style="font-size:48px;margin-bottom:16px;">📄</div>
+            <p>Configure el documento y pulse "Generar Paper"</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== VIAL TRACKER ======================== -->
+  <section class="module hidden" id="module-vialtracker">
+    <div class="module-header">
+      <h1>🧬 Vial Tracker — Gestón de Stock con QR</h1>
+      <p>Genera códigos QR únicos por experimento · Control de caducidad · Cuaderno de cepa individual</p>
+    </div>
+    <div class="vt-top-bar">
+      <button class="btn-primary" onclick="VialTracker.nuevoVial()">+ Nuevo Vial</button>
+      <button class="btn-secondary" onclick="VialTracker.escanear()">&#128247; Escanear QR</button>
+      <input type="text" id="vt-search" placeholder="Buscar vial por ID o cepa…" oninput="VialTracker.filtrar(this.value)" />
+      <select id="vt-filtro-estado" onchange="VialTracker.filtrar()">
+        <option value="all">Todos los estados</option>
+        <option value="ok">Activos</option>
+        <option value="warn">Próximos a caducar (&lt;3 días)</option>
+        <option value="expired">Caducados</option>
+      </select>
+    </div>
+    <div id="vt-grid" class="vt-grid"></div>
+
+    <!-- Modal de Nuevo Vial -->
+    <div id="vt-modal" class="vt-modal-overlay hidden">
+      <div class="vt-modal">
+        <div class="vt-modal-header">
+          <h3 id="vt-modal-titulo">Nuevo Vial</h3>
+          <button onclick="VialTracker.cerrarModal()" class="gg-close-btn">✕</button>
+        </div>
+        <div class="form-group"><label>ID / Código del Vial</label><input type="text" id="vt-id" placeholder="VL-2026-001" /></div>
+        <div class="form-group"><label>Cepa Genética</label><input type="text" id="vt-cepa" placeholder="w1118; vg/CyO" /></div>
+        <div style="background:rgba(0,0,0,0.2); padding:10px; border-radius:8px; margin-bottom:15px; border:1px solid rgba(255,255,255,0.05);">
+          <label style="color:var(--accent-blue); font-weight:bold; margin-bottom:8px; display:block;">Población Inicial</label>
+          <div style="display:flex; gap:10px; margin-bottom:10px;">
+            <div class="form-group" style="flex:1; margin-bottom:0;"><label>Machos (N)</label><input type="number" id="vt-nind-m" value="10" min="0" /></div>
+            <div class="form-group" style="flex:2; margin-bottom:0;"><label>Fenotipo / Genotipo (♂)</label><input type="text" id="vt-feno-m" placeholder="ej. w1118" /></div>
+          </div>
+          <div style="display:flex; gap:10px;">
+            <div class="form-group" style="flex:1; margin-bottom:0;"><label>Hembras (N)</label><input type="number" id="vt-nind-f" value="10" min="0" /></div>
+            <div class="form-group" style="flex:2; margin-bottom:0;"><label>Fenotipo / Genotipo (♀)</label><input type="text" id="vt-feno-f" placeholder="ej. vg/CyO virgenes" /></div>
+          </div>
+        </div>
+        <div class="form-group"><label>Fecha de Inicio</label><input type="date" id="vt-fecha-inicio" /></div>
+        <div class="form-group"><label>Días hasta caducidad (trasvasar)</label><input type="number" id="vt-dias" value="14" min="1" max="90" /></div>
+        <div class="form-group"><label>Temperatura de incubación (°C)</label><input type="number" id="vt-temp" value="25" min="15" max="30" /></div>
+        <div class="form-group"><label>Notas iniciales</label><textarea id="vt-notas-ini" rows="3" placeholder="Observaciones iniciales del vial…"></textarea></div>
+        <div id="vt-qr-preview"></div>
+        <div class="vt-modal-footer">
+          <button class="btn-secondary" onclick="VialTracker.cerrarModal()">Cancelar</button>
+          <button class="btn-primary" onclick="VialTracker.guardarVial()">Guardar y Generar QR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal de Detalle del Vial -->
+    <div id="vt-detail-modal" class="vt-modal-overlay hidden">
+      <div class="vt-modal vt-modal-wide">
+        <div class="vt-modal-header">
+          <h3 id="vt-detail-titulo">Cuaderno del Vial</h3>
+          <button onclick="VialTracker.cerrarDetalle()" class="gg-close-btn">✕</button>
+        </div>
+        <div class="vt-detail-layout">
+          <div id="vt-detail-qr" class="vt-detail-qr"></div>
+          <div class="vt-detail-info" id="vt-detail-info"></div>
+        </div>
+        <div class="vt-notas-log">
+          <h4>Cuaderno de Notas de la Cepa</h4>
+          <div id="vt-notas-log-list"></div>
+          <div class="vt-nueva-nota">
+            <textarea id="vt-nueva-nota-txt" rows="2" placeholder="Añadir nota al cuaderno…"></textarea>
+            <button class="btn-primary" onclick="VialTracker.agregarNota()">+ Añadir Nota</button>
+            <button class="btn-secondary" onclick="VialTracker.imprimirEtiqueta()">&#128247; Imprimir Etiqueta QR</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal para escanear QR con cámara -->
+    <div id="vt-scanner-modal" class="vt-modal-overlay hidden">
+      <div class="vt-modal">
+        <div class="vt-modal-header">
+          <h3>Escanear QR de Vial</h3>
+          <button onclick="VialTracker.cerrarScanner()" class="gg-close-btn">✕</button>
+        </div>
+        <div id="qr-reader" style="width: 100%; max-width: 400px; margin: 0 auto;"></div>
+        <div class="vt-modal-footer">
+          <button class="btn-secondary" onclick="VialTracker.cerrarScanner()">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================== NOTAS DE VOZ ======================== -->
+  <section class="module hidden" id="module-voznotes">
+    <div class="module-header">
+      <h1>🎤 Cuaderno de Notas por Voz</h1>
+      <p>Dictado científico <em>hands-free</em> · Web Speech API · Vinculación automática al experimento activo</p>
+    </div>
+    <div class="voz-layout">
+      <!-- Panel de dictado -->
+      <div class="card voz-recorder-card">
+        <div class="voz-mic-zone" id="voz-mic-zone">
+          <button class="voz-mic-btn" id="voz-mic-btn" onclick="VozNotes.toggleDictado()">
+            <span class="voz-mic-icon" id="voz-mic-icon">🎤</span>
+          </button>
+          <div class="voz-estado" id="voz-estado">Pulsa para iniciar dictado</div>
+          <div class="voz-ondas" id="voz-ondas">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+        </div>
+        <div class="voz-transcript-box">
+          <label>Transcripción en tiempo real</label>
+          <div id="voz-live-text" class="voz-live-text">La transcripción aparecerá aquí…</div>
+        </div>
+        <div class="form-group">
+          <label>Vincular al experimento</label>
+          <select id="voz-exp-select">
+            <option value="">-- Sin vincular (nota general) --</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Etiqueta / Categoría</label>
+          <select id="voz-categoria">
+            <option value="observacion">Observación general</option>
+            <option value="mortalidad">Mortalidad</option>
+            <option value="contaminacion">Contaminación</option>
+            <option value="fenotipo">Fenotipo inesperado</option>
+            <option value="trasvase">Trasvase de vial</option>
+            <option value="resultado">Resultado / Conclusión</option>
+          </select>
+        </div>
+        <button class="btn-accent" onclick="VozNotes.guardarNota()">&#128190; Guardar Nota</button>
+        <button class="btn-secondary" onclick="VozNotes.limpiarTranscript()">&#8635; Limpiar</button>
+        <div class="voz-commands-hint">
+          <strong>Comandos de voz reconocidos:</strong>
+          <span>"Vial [ID]"</span><span>"Temperatura"</span><span>"Mortalidad"</span><span>"Contamina"</span><span>"Guardar"</span><span>"Limpiar"</span>
+        </div>
+      </div>
+      <!-- Historial de notas -->
+      <div class="card voz-historial-card">
+        <div class="voz-hist-header">
+          <h3>Historial de Notas</h3>
+          <input type="text" id="voz-hist-search" placeholder="Buscar en notas…" oninput="VozNotes.filtrarHistorial(this.value)" />
+        </div>
+        <div id="voz-historial"></div>
+      </div>
+    </div>
+    <!-- Tarjeta flotante de confirmación visual -->
+    <div id="voz-confirm-card" class="voz-confirm-card hidden">
+      <div class="voz-confirm-titulo">🎙️ Transcripción Pendiente</div>
+      <div id="voz-confirm-texto" class="voz-confirm-texto"></div>
+      <div class="voz-confirm-actions">
+        <button class="btn-success" onclick="VozNotes.confirmarNota()">✓ Confirmar</button>
+        <button class="btn-secondary" onclick="VozNotes.descartarNota()">✕ Borrar</button>
+      </div>
+      <div class="voz-confirm-hint">Di "Confirmar" o "Borrar"</div>
+    </div>
+  </section>
+
+  <!-- ======================== TRATADO TEÓRICO ======================== -->
+  <section class="module hidden" id="module-tratado">
+    <div class="tratado-layout">
+      <nav class="tratado-toc" id="tratado-toc">
+        <div class="toc-header">Índice del Tratado</div>
+        <ul id="toc-lista"></ul>
+      </nav>
+      <article class="tratado-body" id="tratado-body">
+        <div class="tratado-masthead">
+          <div class="tratado-badge">Omnis Drosophila</div>
+          <h1 class="tratado-titulo">El Tratado Definitivo</h1>
+          <p class="tratado-subtitulo">Una obra de referencia académica sobre <em>Drosophila melanogaster</em> como modelo genético universal</p>
+          <div class="tratado-search">
+            <input type="text" id="tratado-buscador" placeholder="🔍 Buscar en el tratado…" oninput="buscarEnTratado(this.value)" />
+            <span id="tratado-search-count" class="search-count"></span>
+          </div>
+        </div>
+        <div id="tratado-contenido"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ======================== OMNI-STOCK PRO ======================== -->
+  <section class="module hidden" id="module-omnistock">
+    <div class="module-header">
+      <h1>📦 Omni-Stock Pro LIMS</h1>
+      <p>Catálogo maestro profesional, alertas de consumibles e inteligencia de inventario.</p>
+    </div>
+    <div class="omni-layout" style="display:flex; gap:20px; flex-wrap:wrap;">
+      <div style="flex:1; min-width:300px;">
+        <div class="card">
+          <div id="omni-tabs" class="omni-tabs" style="display:flex; gap:12px; margin-bottom:20px; flex-wrap:wrap;"></div>
+          <div id="omni-grid" class="omni-grid"></div>
+        </div>
+      </div>
+      <div style="width:100%; max-width:400px; flex-shrink:0;">
+        <div class="card" style="position:sticky; top:20px;">
+          <h3>Tasa de Gasto Mensual (Últimos 7 días)</h3>
+          <div style="height:250px; position:relative; margin-top:20px;">
+            <canvas id="chartGasto"></canvas>
+          </div>
+          <div style="margin-top:20px; font-size:12px; color:var(--text-secondary); line-height:1.5;">
+            * El análisis visualiza el consumo de activos, excluyendo ajustes manuales positivos o entradas de pedidos.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ========================================================
+     GENOGUIDE — Tour interactivo de onboarding
+     Botón flotante + overlay + spotlight + tooltip
+     ======================================================== -->
+
+<!-- Botón flotante -->
+<button id="genoguide-fab" onclick="GenoGuide.iniciar()" title="Iniciar GenoGuide — Tour interactivo">
+  <span class="gg-fab-icon">?</span>
+  <span class="gg-fab-label">GenoGuide</span>
+</button>
+
+<!-- Canvas spotlight (overlay oscuro con recorte circular) -->
+<canvas id="gg-spotlight-canvas"></canvas>
+
+<!-- Tooltip del tour -->
+<div id="gg-tooltip" class="gg-tooltip" role="dialog" aria-modal="true" aria-label="GenoGuide Tour">
+  <div class="gg-tooltip-header">
+    <div class="gg-step-badge" id="gg-step-badge">Paso 1 / 7</div>
+    <button class="gg-close-btn" onclick="GenoGuide.salir()" title="Cerrar tour">✕</button>
+  </div>
+  <div class="gg-tooltip-icon" id="gg-icon"></div>
+  <div class="gg-tooltip-title" id="gg-title"></div>
+  <div class="gg-tooltip-body" id="gg-body"></div>
+  <div class="gg-progress-bar"><div class="gg-progress-fill" id="gg-progress-fill"></div></div>
+  <div class="gg-tooltip-footer">
+    <button class="gg-btn-back" id="gg-btn-back" onclick="GenoGuide.anterior()">← Atrás</button>
+    <button class="gg-btn-next" id="gg-btn-next" onclick="GenoGuide.siguiente()">Siguiente →</button>
+    <button class="gg-btn-fin" id="gg-btn-fin" onclick="GenoGuide.salir()" style="display:none;">✓ Finalizar</button>
+  </div>
+</div>
+
+<!-- Snackbar OmniStock (Intelligent QR Trigger) -->
+<div id="omni-snackbar" class="omni-snackbar hidden">
+  <span id="omni-sb-msg">¿Restar 1 Tubo Falcon del inventario?</span>
+  <div class="omni-sb-actions">
+    <button id="omni-sb-btn-si" class="btn-success" style="padding:4px 12px;">SÍ</button>
+    <button onclick="OmniStock.ocultarSnackbar()" class="btn-secondary" style="padding:4px 12px;background:rgba(255,255,255,0.1);border:none;">IGNORAR</button>
+  </div>
+</div>
+
+
+
+
+<!-- KaTeX para fórmulas LaTeX — local -->
+<link rel="stylesheet" href="lib/katex.min.css">
+<script src="lib/katex.min.js"></script>
+<!-- Chart.js — local (versión unificada 4.4.0) -->
+<script src="lib/chart.umd.min.js"></script>
+<script src="app.js"></script>
+<script src="mapeo3puntos.js"></script>
+<script src="virtual_fly.js"></script>
+<script src="geno_publisher.js"></script>
+<script src="vial_tracker.js"></script>
+<script src="voice_notes.js"></script>
+<script src="omni_stock.js"></script>
+<script src="tratado.js"></script>
+<script src="genoguide.js"></script>
+<script src="splash.js"></script>
+<script src="genochallenge.js"></script>
+<script src="wright_fisher.js"></script>
+</body>
+</html>
